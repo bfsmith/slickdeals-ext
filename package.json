@@ -1,7 +1,7 @@
 {
   "name": "slickdeals-ext",
-  "version": "1.0.1",
-  "description": "Firefox and Chrome extension that hides Amazon-branded deal cards on Slickdeals listing pages.",
+  "version": "1.1.0",
+  "description": "Firefox and Chrome extension that hides Amazon and AliExpress deal cards on the Slickdeals front page.",
   "main": "background.js",
   "scripts": {
     "sign:ff": "web-ext sign --channel unlisted --api-key $FF_ADDON_API_KEY --api-secret FF_ADDON_API_SECRET",

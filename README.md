@@ -1,14 +1,36 @@
-# Hide Amazon Deals on Slickdeals
+# Hide Amazon & AliExpress on Slickdeals
 
-Firefox and Chrome extension that hides Amazon-branded deal cards on Slickdeals listing pages.
+Firefox and Chrome extension that hides Amazon and AliExpress deal cards on the Slickdeals front page. Each store has its own on/off toggle.
 
 ## What it does
 
 - Hides deal cards whose store name starts with **Amazon** (case-insensitive), including Amazon Warehouse, Amazon Haul, Amazon Fresh, and similar variants
-- Works on listing surfaces: frontpage grid, carousels, `/deals/`, category grids, and search results
+- Hides deal cards whose store name starts with **AliExpress** (case-insensitive), including "Ali Express"
+- Works on the front page only: the deal grid and the recommendation carousel
 - Uses `display: none` on the card wrapper so hidden deals collapse out of the grid
-- Toolbar popup with an on/off toggle (default: on)
-- Shows a live count of hidden Amazon deals in the popup and on the toolbar badge
+- Toolbar popup with a separate toggle for each store (default: both on)
+- Shows a live count of hidden deals in the popup and on the toolbar badge
+
+# Usage
+
+1. Visit the [Slickdeals front page](https://slickdeals.net/)
+2. Amazon and AliExpress deal cards are hidden automatically
+3. Click the extension icon to toggle either store or view the hidden count
+
+If you previously turned hiding off, both stores stay off until you turn one on. New installs hide both.
+
+# Development
+
+No build step. Edit the files and reload the extension in your browser.
+
+## Files
+
+- [`manifest.json`](manifest.json) — extension manifest (MV3)
+- [`settings.js`](settings.js) — store matchers and per-store filter settings
+- [`content.js`](content.js) — detects store names and hides cards
+- [`content.css`](content.css) — hide rule (`.sda-hide-deal { display: none }`)
+- [`background.js`](background.js) — toolbar badge updates
+- [`popup.html`](popup.html) / [`popup.js`](popup.js) — toggles and count UI
 
 ## Install (Firefox)
 
@@ -40,26 +62,16 @@ To switch back for Firefox:
 cp manifest.firefox.json manifest.json
 ```
 
-## Usage
-
-1. Visit [slickdeals.net](https://slickdeals.net/) or any Slickdeals listing page
-2. Amazon deal cards are hidden automatically
-3. Click the extension icon to toggle hiding or view the hidden count
-
-## Development
-
-No build step. Edit the files and reload the extension in your browser.
-
-### Files
-
-- [`manifest.json`](manifest.json) — extension manifest (MV3)
-- [`content.js`](content.js) — detects Amazon store names and hides cards
-- [`content.css`](content.css) — hide rule (`.sda-hide-amazon { display: none }`)
-- [`background.js`](background.js) — toolbar badge updates
-- [`popup.html`](popup.html) / [`popup.js`](popup.js) — toggle and count UI
-
 ## Matching rules
 
-- **Store name only** — deal titles mentioning Amazon from other stores are not hidden
+- **Store name only** — deal titles mentioning Amazon or AliExpress from other stores are not hidden
 - **Amazon-branded stores** — matches names starting with `Amazon` (regex: `/^amazon\b/i`)
-- **No URL matching** — outbound links to amazon.com are not used for detection
+- **AliExpress** — matches names starting with `AliExpress` or `Ali Express` (regex: `/^ali\s*express\b/i`)
+- **Front page only** — search, category, and deal pages are left alone
+- **No URL matching** — outbound links are not used for detection
+
+# Publishing
+
+Create the zip file with `npm run build`. Upload to the [Mozilla Add-ons](https://addons.mozilla.org/en-US/developers/addon/870fd038c7b74ce3a9e0/versions/submit/) site.
+
+Download the .xpi file from the [versions page](https://addons.mozilla.org/en-US/developers/addon/870fd038c7b74ce3a9e0/versions).

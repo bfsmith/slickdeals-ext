@@ -1,5 +1,9 @@
 const BADGE_COLOR = "#FF9900";
 
+if (typeof normalizeFilters !== "function" && typeof importScripts === "function") {
+  importScripts("settings.js");
+}
+
 function isSlickdealsUrl(url) {
   if (!url) {
     return false;
@@ -28,11 +32,36 @@ async function clearBadgeForTab(tabId) {
   await chrome.action.setBadgeText({ tabId, text: "" });
 }
 
-chrome.runtime.onInstalled.addListener(async () => {
-  const { enabled } = await chrome.storage.local.get({ enabled: true });
-  if (enabled === undefined) {
-    await chrome.storage.local.set({ enabled: true });
+async function migrateFilters() {
+  const stored = await chrome.storage.local.get(["filters", "enabled"]);
+  const saved = stored.filters && typeof stored.filters === "object" ? stored.filters : {};
+  const complete = typeof saved.amazon === "boolean" && typeof saved.aliexpress === "boolean";
+
+  if (!complete) {
+    await chrome.storage.local.set({ filters: normalizeFilters(stored) });
   }
+
+  if (stored.enabled !== undefined) {
+    await chrome.storage.local.remove("enabled");
+  }
+}
+
+async function clearBadgesOnSlickdealsTabs() {
+  const tabs = await chrome.tabs.query({
+    url: ["https://slickdeals.net/*", "https://*.slickdeals.net/*"],
+  });
+
+  for (const tab of tabs) {
+    if (tab.id !== undefined) {
+      await clearBadgeForTab(tab.id);
+    }
+  }
+}
+
+migrateFilters();
+
+chrome.runtime.onInstalled.addListener(() => {
+  migrateFilters();
 });
 
 chrome.runtime.onMessage.addListener((message, sender) => {
@@ -44,24 +73,16 @@ chrome.runtime.onMessage.addListener((message, sender) => {
 });
 
 chrome.storage.onChanged.addListener(async (changes, areaName) => {
-  if (areaName !== "local" || !changes.enabled) {
+  if (areaName !== "local" || !changes.filters) {
     return;
   }
 
-  const enabled = changes.enabled.newValue;
-  if (enabled) {
+  const filters = normalizeFilters({ filters: changes.filters.newValue });
+  if (filtersActive(filters)) {
     return;
   }
 
-  const tabs = await chrome.tabs.query({
-    url: ["https://slickdeals.net/*", "https://*.slickdeals.net/*"],
-  });
-
-  for (const tab of tabs) {
-    if (tab.id !== undefined) {
-      await clearBadgeForTab(tab.id);
-    }
-  }
+  await clearBadgesOnSlickdealsTabs();
 });
 
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {

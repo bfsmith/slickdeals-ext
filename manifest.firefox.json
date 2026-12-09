@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Hide Amazon Deals on Slickdeals",
-  "version": "1.0.0",
-  "description": "Hides Amazon-branded deal cards on Slickdeals listing pages.",
+  "name": "Hide Amazon & AliExpress on Slickdeals",
+  "version": "1.1.0",
+  "description": "Hides Amazon and AliExpress deals on the Slickdeals front page. Each store can be toggled on its own.",
   "browser_specific_settings": {
     "gecko": {
       "id": "hide-amazon-slickdeals@bfsmith",
@@ -18,7 +18,7 @@
     "https://*.slickdeals.net/*"
   ],
   "background": {
-    "scripts": ["background.js"]
+    "scripts": ["settings.js", "background.js"]
   },
   "action": {
     "default_popup": "popup.html",
@@ -37,7 +37,7 @@
         "https://slickdeals.net/*",
         "https://*.slickdeals.net/*"
       ],
-      "js": ["content.js"],
+      "js": ["settings.js", "content.js"],
       "css": ["content.css"],
       "run_at": "document_idle"
     }

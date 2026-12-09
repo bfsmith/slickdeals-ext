@@ -1,27 +1,44 @@
-const enabledToggle = document.getElementById("enabled-toggle");
+const amazonToggle = document.getElementById("amazon-toggle");
+const aliexpressToggle = document.getElementById("aliexpress-toggle");
 const countMessage = document.getElementById("count-message");
 const statusMessage = document.getElementById("status-message");
 
+const TOGGLES = [
+  { id: "amazon", input: amazonToggle },
+  { id: "aliexpress", input: aliexpressToggle },
+];
+
 function formatCount(count) {
   if (count === 1) {
-    return "1 Amazon deal hidden on this page";
+    return "1 deal hidden on this page";
   }
 
-  return `${count} Amazon deals hidden on this page`;
+  return `${count} deals hidden on this page`;
 }
 
 function renderCount(count, enabled) {
   if (!enabled) {
-    countMessage.textContent = "Amazon deal hiding is off";
+    countMessage.textContent = "Deal hiding is off";
     return;
   }
 
   if (count === 0) {
-    countMessage.textContent = "No Amazon deals hidden on this page";
+    countMessage.textContent = "No deals hidden on this page";
     return;
   }
 
   countMessage.textContent = formatCount(count);
+}
+
+function renderToggles(filters) {
+  for (const toggle of TOGGLES) {
+    toggle.input.checked = filters[toggle.id];
+  }
+}
+
+async function readFilters() {
+  const stored = await chrome.storage.local.get({ filters: null, enabled: null });
+  return normalizeFilters(stored);
 }
 
 async function refreshCount() {
@@ -38,28 +55,31 @@ async function refreshCount() {
     statusMessage.textContent = "";
   } catch {
     countMessage.textContent = "";
-    statusMessage.textContent = "Open a Slickdeals listing page to see the hidden count.";
+    statusMessage.textContent = "Open the Slickdeals front page to see the hidden count.";
   }
 }
 
 async function init() {
-  const { enabled } = await chrome.storage.local.get({ enabled: true });
-  enabledToggle.checked = enabled;
+  renderToggles(await readFilters());
   await refreshCount();
 }
 
-enabledToggle.addEventListener("change", async () => {
-  const enabled = enabledToggle.checked;
-  await chrome.storage.local.set({ enabled });
-  await refreshCount();
-});
+for (const toggle of TOGGLES) {
+  toggle.input.addEventListener("change", async () => {
+    const filters = await readFilters();
+    filters[toggle.id] = toggle.input.checked;
+    await chrome.storage.local.set({ filters });
+    await chrome.storage.local.remove("enabled");
+    await refreshCount();
+  });
+}
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName !== "local" || !changes.enabled) {
+  if (areaName !== "local" || !changes.filters) {
     return;
   }
 
-  enabledToggle.checked = changes.enabled.newValue;
+  renderToggles(normalizeFilters({ filters: changes.filters.newValue }));
   refreshCount();
 });
 

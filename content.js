@@ -1,26 +1,13 @@
-const HIDE_CLASS = "sda-hide-amazon";
-const AMAZON_STORE_REGEX = /^amazon\b/i;
+const HIDE_CLASS = "sda-hide-deal";
 
 const CARD_SELECTORS = [
   "li.frontpageGrid__feedItem",
   "div.frontpageRecommendationCarousel__feedItem",
-  "li.carousel__slide",
-  "li.categoryPageDealGrid__feedItem",
-  "li.bp-p-dealCard",
-  "div.resultRow",
-  "div.dealCardListView",
 ].join(", ");
 
-const STORE_SELECTORS = [
-  ".dealCard__storeLink",
-  ".dealCardGridV2__store",
-  ".dealCardListView__store",
-  ".bp-p-dealCard_storeLink",
-  ".itemStore",
-  '[data-qa="deal-card-store"]',
-];
+const STORE_SELECTORS = [".dealCardGridV2__store", ".bigDealTileGrid__store"];
 
-let enabled = true;
+let filters = normalizeFilters();
 let hiddenCount = 0;
 let scanScheduled = false;
 
@@ -41,16 +28,12 @@ function getStoreName(card) {
   return null;
 }
 
-function isAmazonStore(storeName) {
-  return Boolean(storeName && AMAZON_STORE_REGEX.test(storeName));
-}
-
 function applyFilter() {
   hiddenCount = 0;
 
   for (const card of document.querySelectorAll(CARD_SELECTORS)) {
-    const storeName = getStoreName(card);
-    const shouldHide = enabled && isAmazonStore(storeName);
+    const storeId = matchingStoreId(getStoreName(card));
+    const shouldHide = Boolean(storeId && filters[storeId]);
 
     card.classList.toggle(HIDE_CLASS, shouldHide);
     if (shouldHide) {
@@ -61,7 +44,7 @@ function applyFilter() {
   chrome.runtime.sendMessage({
     type: "hiddenCount",
     count: hiddenCount,
-    enabled,
+    enabled: filtersActive(filters),
   });
 }
 
@@ -88,26 +71,36 @@ function startObserver() {
   });
 }
 
-chrome.storage.local.get({ enabled: true }, ({ enabled: storedEnabled }) => {
-  enabled = storedEnabled;
+function loadFilters(stored) {
+  filters = normalizeFilters(stored);
   applyFilter();
+}
+
+chrome.storage.local.get({ filters: null, enabled: null }, (stored) => {
+  loadFilters(stored);
   startObserver();
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName !== "local" || !changes.enabled) {
+  if (areaName !== "local" || !changes.filters) {
     return;
   }
 
-  enabled = changes.enabled.newValue;
-  applyFilter();
+  loadFilters({ filters: changes.filters.newValue });
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message.type === "getCount") {
-    sendResponse({ count: hiddenCount, enabled });
-    return true;
+  if (message.type !== "getCount") {
+    return false;
   }
 
-  return false;
+  chrome.storage.local.get({ filters: null, enabled: null }, (stored) => {
+    loadFilters(stored);
+    sendResponse({
+      count: hiddenCount,
+      enabled: filtersActive(filters),
+    });
+  });
+
+  return true;
 });
